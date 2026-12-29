@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Material Prompt Builder</title>
+<meta name="description" content="Fill your course details once, pick a prompt, and open it directly in ChatGPT, Gemini or Claude.">
+<style>
+  :root{--navy:#101d42;--gold:#c9a227;--bg:#f6f7fb;--card:#fff;--text:#17203a;--muted:#667085;--line:#e4e7f0}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{position:relative;background:linear-gradient(135deg,var(--navy),#1d2f66);color:#fff;padding:34px 20px 28px;text-align:center}
+  .top-logo{display:block;margin:0 auto 14px;width:min(300px,70vw);background:#fff;border-radius:10px;padding:6px 8px}
+  .prof{position:absolute;top:16px;right:18px;text-align:right;font-size:14px;color:#d8def2;line-height:1.5}
+  .prof b{color:#fff}
+  @media(max-width:700px){.prof{position:static;text-align:center;margin-bottom:12px}}
+  header h1{margin:0 0 8px;font-size:clamp(26px,6vw,40px)} header p{margin:0;color:#d8def2}
+  .badge{display:inline-block;margin-bottom:12px;padding:4px 12px;border:1px solid var(--gold);border-radius:999px;color:#f3d97b;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+  nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 20px}
+  nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
+  nav button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+  section h2{margin:0 0 6px;font-size:21px} section .sub{margin:0 0 14px;color:var(--muted)}
+  .empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted)}
+  .item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+  .item h3{margin:0 0 6px;font-size:16px}.item p{margin:0 0 10px;color:var(--muted);white-space:pre-wrap}
+  .btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-size:14px;cursor:pointer;text-decoration:none}
+  .btn:active{transform:scale(.98)} footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 30px}
+  .builder{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:20px;margin-bottom:16px}
+  .builder h2{margin:0 0 6px;font-size:21px}.builder .sub{margin:0 0 14px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .grid label{font-size:13px;color:var(--muted);display:block}
+  .grid input{width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:15px}
+  .pcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}@media(max-width:560px){.pcards{grid-template-columns:1fr}}
+  .pcard{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;background:#fff;cursor:pointer;font-size:15px}
+  .pcard.active{border-color:var(--navy);background:#eef1fa}
+  .pcard b{display:block;margin-bottom:4px}.pcard span{color:var(--muted);font-size:13px}
+  #readyPrompt{width:100%;min-height:180px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:14px;white-space:pre-wrap}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .btn.alt{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+</style>
+</head>
+<body>
+<header>
+  <div class="prof"><b>Prof. B. Santhi</b><br>shanthi@cse.sastra.ac.in</div>
+  <img class="top-logo logo-preview" data-src="files/sastra-logo.jpg.b64.txt" alt="SASTRA Deemed to be University">
+  <span class="badge">Srinivasa Ramanujan Centre, Kumbakonam</span>
+  <h1>Course Material Prompt Builder</h1>
+  <p>Fill your course details once, pick a prompt, and open it directly in ChatGPT, Gemini or Claude.</p>
+</header>
+<main>
+  <div class="builder" id="builder"></div>
+</main>
+<footer>Srinivasa Ramanujan Centre, SASTRA Deemed University, Kumbakonam</footer>
+<script>
+const SECTIONS=[
+ {id:'prompts',title:'Prompts',sub:'Copy-ready prompts shared during the FDP.',empty:'No prompts yet. Prompts shared in the sessions will appear here.'},
+ {id:'pdfs',title:'PDFs & Files',sub:'Slides, handouts and documents to download.',empty:'No files yet. PDFs and materials will appear here.'},
+ {id:'links',title:'Important Links',sub:'Tools and websites mentioned in the sessions.',empty:'No links yet. Important links will appear here.'},
+ {id:'sessions',title:'Sessions',sub:'Session-wise resources and notes.',empty:'No sessions added yet. Session resources will appear here.'}
+];
+let data={prompts:[],pdfs:[],links:[],sessions:[]},filter='all';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function itemHtml(sec,it){
+  let action='';
+  if(sec==='prompts'&&it.text)action=`<button class="btn" onclick="copyText(this)" data-text="${esc(it.text)}">Copy prompt</button>`;
+  else if(it.url&&it.url.endsWith('.b64.txt'))action=`<button class="btn" onclick="downloadB64(this,'${esc(it.url)}','${esc(it.filename||'download')}')">Download</button>`;
+  else if(it.url)action=`<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener" ${it.url.startsWith('files/')?`download="${esc(it.filename||'')}"`:''}>${sec==='pdfs'?'Download':'Open link'}</a>`;
+  const preview=it.filename==='sastra-logo.jpg'?`<img class="logo-preview" data-src="${esc(it.url)}" alt="SASTRA Logo" style="max-width:100%;border:1px solid var(--line);border-radius:10px;margin-bottom:10px">`:'';
+  return `<div class="item"><h3>${esc(it.title||'Untitled')}</h3>${it.description?`<p>${esc(it.description)}</p>`:''}${preview}${sec==='prompts'&&it.text?`<p>${esc(it.text)}</p>`:''}${action}</div>`;
+}
+function render(){loadLogoPreviews();}
+async function downloadB64(btn,url,filename){
+  btn.textContent='Downloading...';
+  try{
+    const b64=(await (await fetch(url)).text()).trim();
+    const bin=atob(b64),bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([bytes]));a.download=filename;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    btn.textContent='Downloaded ✓';
+  }catch(e){btn.textContent='Download failed';}
+  setTimeout(()=>btn.textContent='Download',2000);
+}
+async function loadLogoPreviews(){
+  for(const img of document.querySelectorAll('.logo-preview')){
+    try{const b64=(await (await fetch(img.dataset.src)).text()).trim();img.src='data:image/jpeg;base64,'+b64;}catch(e){}
+  }
+}
+async function copyText(btn){
+  try{await navigator.clipboard.writeText(btn.dataset.text);btn.textContent='Copied ✓';}
+  catch(e){btn.textContent='Copy failed';}
+  setTimeout(()=>btn.textContent='Copy prompt',1800);
+}
+
+const BUILDER_PROMPTS=[
+ {id:1,title:'1. Lesson Plan',desc:'Hour-by-hour plan based on credits · 1 Word file',needsTopic:false,
+  text:v=>`Attached is the SASTRA syllabus for ${v.code}, ${v.course}.
+Coordinator: ${v.coordinator}. Semester: ${v.sem}. Year: ${v.year}. Credits: ${v.credits}.
+Prepare a lesson plan as an editable Word (.docx) file.
+
+Hours:
+• 1 credit = 15 hours. Total hours = credits x 15.
+• Split each credit into 10 hours teaching, 2 hours activities, 2 hours testing and 1 hour revision.
+• Cover every syllabus topic, in syllabus order. Do not add topics from outside the syllabus.
+Table columns: Hour no. | Unit | Topic ID (1.1, 1.2...) | Topic and subtopics | Type (Teaching / Activity / Testing / Revision) | Teaching method | Learning outcome | Textbook reference
+First page: Srinivasa Ramanujan Centre, SASTRA Deemed University, course name, code, coordinator, semester, year, credits, total hours.
+End with a table of hours by unit and by type, and check that it adds up to the total.
+Use only the textbooks in the syllabus. If anything is missing or unclear, ask me first.`},
+ {id:2,title:'2. Presentation Slides',desc:'12 to 15 slides with speaker notes · 1 PowerPoint file',needsTopic:true,
+  text:v=>`Using the lesson plan, prepare slides for Topic ${v.topicId}: ${v.topic}, for ${v.hours} hour, as an editable PowerPoint (.pptx) file.
+• 12 to 15 slides: title, learning outcomes, a real-life opening question, concepts step by step, one diagram, one worked example, common mistakes, summary, 3 quick-check questions.
+• Title slide: Srinivasa Ramanujan Centre, ${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}.
+• At most 5 short points on a slide, in simple English.
+• Put the teacher's explanation in the speaker notes.
+• Recheck every formula and calculation.`},
+ {id:3,title:'3. Activities & Discussion',desc:'3 activities and 8 discussion questions · Student + Teacher copy',needsTopic:true,
+  text:v=>`For Topic ${v.topicId}: ${v.topic}, prepare two editable Word (.docx) files.
+
+File 1, Student copy:
+• 3 classroom activities: one individual, one pair, one group. For each give the aim, time, materials and steps.
+• 8 discussion questions, from easy to challenging.
+
+File 2, Teacher copy:
+• Solution or expected result for each activity, with a 10-mark rubric.
+• Key answer points and one follow-up question for each discussion question.
+Class size: ${v.classSize}. Use only low-cost materials. Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.`},
+ {id:4,title:'4. Question Bank',desc:'15 MCQs, 4 scenario, 12 Bloom\u2019s questions · Questions + Answer key',needsTopic:true,
+  text:v=>`For Topic ${v.topicId}: ${v.topic}, prepare two editable Word (.docx) files.
+
+File 1, Questions only:
+• Part A: 15 MCQs with 4 options each (5 easy, 5 medium, 5 hard).
+• Part B: 4 scenario-based questions from real situations, each with 2 or 3 sub-questions.
+• Part C: 12 Bloom's questions, 2 for each level: Remember, Understand, Apply, Analyse, Evaluate, Create. Start each with an action verb of that level.
+Show the marks and Bloom's level for every question. Do not show any answers or hints.
+
+File 2, Answer key:
+• Use the same question numbers.
+• MCQs: correct option, the reason, and why the other options are wrong.
+• Parts B and C: full answers with steps and a marking scheme.
+Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.
+Solve every question again before finalising, and make sure each MCQ has only one correct answer.`},
+ {id:5,title:'5. Triggering Questions',desc:'10 curiosity questions · Questions + Teacher notes',needsTopic:true,
+  text:v=>`For Topic ${v.topicId}: ${v.topic}, prepare 10 triggering questions that create curiosity and make students think.
+• 3 to open the class, 4 during teaching, 3 to close the class.
+• Link them to daily life, surprising facts or common misconceptions.
+• Avoid yes/no and definition questions.
+
+Give two editable Word (.docx) files:
+File 1: the questions only.
+File 2: for each question, when to ask it, the expected answer, a likely wrong answer, and how to lead from it into the topic.
+Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.`}
+];
+let selectedPrompt=1;
+const FIELDS=[['code','Course Code','e.g. MAT338'],['course','Course Name','e.g. Neural Networks & Deep Learning'],['coordinator','Coordinator Name','Your name'],['sem','Semester','e.g. 6'],['year','Year','e.g. 2026-27'],['credits','Credits','e.g. 5'],['topicId','Topic ID','e.g. 2.3'],['topic','Topic Name','e.g. Gradient Descent Variants'],['hours','Hours for topic','1'],['classSize','Class Size','60']];
+function builderValues(){
+  const v={};FIELDS.forEach(([id])=>{v[id]=(document.getElementById('f_'+id)?.value||'').trim()||'['+id+']';});
+  return v;
+}
+function renderBuilder(){
+  const saved=JSON.parse(localStorage.getItem('fdpBuilder')||'{}');
+  document.getElementById('builder').innerHTML=`
+   <h2>Prompt Builder</h2>
+   <p class="sub">Fill your details once. Pick a prompt. Your ready-to-use prompt appears below \u2014 copy it or open it directly in ChatGPT / Gemini / Claude. No PDF needed.</p>
+   <div class="grid">${FIELDS.map(([id,label,ph])=>`<label>${label}<input id="f_${id}" placeholder="${ph}" value="${esc(saved[id]||'')}" oninput="saveBuilder()"></label>`).join('')}</div>
+   <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
+   <textarea id="readyPrompt" readonly></textarea>
+   <label style="display:block;margin-top:14px;font-size:13px;color:var(--muted)">Syllabus PDF (select here, attach in AI chat)
+     <input type="file" id="syllabusFile" accept=".pdf,.doc,.docx" style="display:block;margin-top:6px" onchange="syllabusChosen(this)">
+   </label>
+   <p class="sub" id="syllabusNote" style="margin-top:6px"></p>
+   <div class="actions">
+     <button class="btn" onclick="copyReady(this)">Copy prompt</button>
+     <button class="btn alt" onclick="openAI('chatgpt')">Open in ChatGPT</button>
+     <button class="btn alt" onclick="openAI('gemini')">Open in Gemini</button>
+     <button class="btn alt" onclick="openAI('claude')">Open in Claude</button>
+   </div>
+   <p class="sub" style="margin-top:10px">Tip: For Prompt 1, attach your syllabus file in the AI chat. For Prompts 2\u20135, use the same chat so Topic IDs stay the same.</p>`;
+  updateReady();
+}
+function saveBuilder(){
+  const v={};FIELDS.forEach(([id])=>v[id]=document.getElementById('f_'+id)?.value||'');
+  localStorage.setItem('fdpBuilder',JSON.stringify(v));updateReady();
+}
+function updateReady(){
+  const p=BUILDER_PROMPTS.find(x=>x.id===selectedPrompt);
+  const el=document.getElementById('readyPrompt');if(el)el.value=p.text(builderValues());
+}
+async function copyReady(btn){
+  try{await navigator.clipboard.writeText(document.getElementById('readyPrompt').value);btn.textContent='Copied \u2713';}
+  catch(e){btn.textContent='Copy failed';}
+  setTimeout(()=>btn.textContent='Copy prompt',1800);
+}
+let syllabusName='';
+function syllabusChosen(input){
+  syllabusName=input.files[0]?.name||'';
+  document.getElementById('syllabusNote').textContent=syllabusName?('Selected: '+syllabusName+' \u2014 Please attach this file in the AI chat after it opens. For browser security reasons, the file cannot be sent to the AI site automatically.'):'';
+}
+async function openAI(which){
+  const text=document.getElementById('readyPrompt').value;
+  if(/\[(code|course|coordinator|sem|year|credits|topicId|topic)\]/.test(text)){
+    alert('Please fill in all your details first \u2014 some fields are empty, so placeholders would be sent instead.');
+    return;
+  }
+  try{await navigator.clipboard.writeText(text);}catch(e){}
+  const q=encodeURIComponent(text);
+  const urls={chatgpt:'https://chatgpt.com/?q='+q,claude:'https://claude.ai/new?q='+q,gemini:'https://gemini.google.com/app'};
+  window.open(urls[which],'_blank');
+}
+renderBuilder();
+
+
+render();loadLogoPreviews();
+</script>
+</body>
+</html>
