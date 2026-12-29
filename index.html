@@ -162,7 +162,7 @@ function renderBuilder(){
   const saved=JSON.parse(localStorage.getItem('fdpBuilder')||'{}');
   document.getElementById('builder').innerHTML=`
    <h2>Prompt Builder</h2>
-   <p class="sub">Fill your details once. Pick a prompt. Your ready-to-use prompt appears below \u2014 copy it or open it directly in ChatGPT / Gemini / Claude. No PDF needed.</p>
+   <p class="sub">Fill your details once. Pick a prompt. Your ready-to-use prompt appears below \u2014 copy it or open it directly in ChatGPT / Gemini / Claude.</p>
    <div class="grid">${FIELDS.map(([id,label,ph])=>`<label>${label}<input id="f_${id}" placeholder="${ph}" value="${esc(saved[id]||'')}" oninput="saveBuilder()"></label>`).join('')}</div>
    <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
    <textarea id="readyPrompt" readonly></textarea>
