@@ -109,12 +109,144 @@ First page: Srinivasa Ramanujan Centre, SASTRA Deemed University, course name, c
 End with a table of hours by unit and by type, and check that it adds up to the total.
 Use only the textbooks in the syllabus. If anything is missing or unclear, ask me first.`},
  {id:2,title:'2. Presentation Slides',desc:'12 to 15 slides with speaker notes · 1 PowerPoint file',needsTopic:true,
-  text:v=>`Using the lesson plan, prepare slides for Topic ${v.topicId}: ${v.topic}, for ${v.hours} hour, as an editable PowerPoint (.pptx) file.
-• 12 to 15 slides: title, learning outcomes, a real-life opening question, concepts step by step, one diagram, one worked example, common mistakes, summary, 3 quick-check questions.
-• Title slide: Srinivasa Ramanujan Centre, ${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}.
-• At most 5 short points on a slide, in simple English.
-• Put the teacher's explanation in the speaker notes.
-• Recheck every formula and calculation.`},
+  text:v=>`Using the attached lesson plan, prepare a comprehensive, academically rigorous and visually engaging teaching presentation for **Topic ${v.topicId} – ${v.topic}**, for **${v.hours} ${Number(v.hours) === 1 ? "hour" : "hours"}**, as a fully editable PowerPoint (.pptx) file.
+
+### 1. Institutional details
+
+Include the following on the title slide:
+
+- Srinivasa Ramanujan Centre
+- SASTRA Deemed University
+- Course: ${v.course}
+- Course code: ${v.code}
+- Topic: ${v.topicId} – ${v.topic}
+- Course Coordinator: ${v.coordinator}
+- Semester: ${v.sem}
+- Academic year: ${v.year}
+- Duration: ${v.hours} ${Number(v.hours) === 1 ? "hour" : "hours"}
+- Official SASTRA logo
+
+### 2. Slide structure
+
+Prepare 12–15 slides following a logical teaching sequence:
+
+1. Title slide
+2. Learning outcomes
+3. Real-life opening question
+4. Introduction and motivation
+5. Fundamental definitions and terminology
+6. Architecture overview
+7. Detailed explanation of individual components
+8. Mathematical foundations and formulae
+9. Step-by-step operational mechanism
+10. Architecture diagram with clear labels
+11. Worked numerical example with intermediate calculations
+12. Common mistakes and misconceptions
+13. Summary and key takeaways
+14. Three quick-check questions
+15. Answers with explanations and prescribed references
+
+Combine related sections where necessary.
+
+### 3. Content enrichment
+
+- Include a minimum of seven meaningful, concise bullet points on every instructional slide.
+- Use simple English without compromising technical accuracy.
+- Explain concepts progressively, from fundamentals to mathematical understanding.
+- Include relevant real-life examples and analogies.
+- Present important definitions inside clearly labelled, highlighted **Definition** blocks.
+- Present mathematical expressions inside separate **Formula** blocks.
+- Highlight important observations using **Key Concept** blocks.
+- Explain every mathematical symbol and notation.
+- Include at least one complete worked numerical example with step-by-step calculations.
+- Keep the content strictly aligned with the assigned topic and prescribed syllabus.
+- Do not introduce topics outside the syllabus or repeat content unnecessarily.
+
+### 4. Visual and institutional design
+
+- Use a professional SASTRA blue, white and golden-yellow colour theme.
+- Use a widescreen 16:9 PowerPoint layout.
+- Maintain consistent fonts, colours, margins and alignment.
+- Use a minimum of 30 pt for slide titles and 22 pt for main content wherever possible.
+- Use two-column layouts where necessary to accommodate seven or more points without overcrowding.
+- Include meaningful, technically accurate diagrams, flowcharts and illustrations.
+- Use editable PowerPoint shapes, equations, tables and text boxes wherever possible.
+- Insert the SASTRA logo consistently in the header.
+- Display slide numbers on every slide in **current slide/total slides** format, such as **1/15, 2/15, 3/15**, continuing until **15/15**.
+- Include ${v.code} and the topic ID in the footer.
+
+### 5. Slide boundary and layout requirements
+
+- Ensure all text, equations, diagrams, images and tables remain within the slide frame.
+- Do not allow overlapping text, clipped content or overflowing objects.
+- Maintain sufficient spacing between headings and content.
+- Ensure every diagram label is clearly readable.
+- Avoid excessively small fonts.
+- Keep all content within safe margins.
+- Arrange content intelligently rather than reducing font sizes to accommodate excessive text.
+- Render and visually inspect every slide before delivering the final presentation.
+
+### 6. Speaker notes
+
+Include detailed teacher's explanations in the speaker notes of every slide.
+
+
+
+The notes must contain:
+
+- Detailed conceptual explanations
+- Step-by-step teaching instructions
+- Explanation of mathematical formulae and symbols
+- Real-life examples and analogies
+- Questions to encourage student interaction
+- Expected student responses
+- Explanations of common misconceptions
+- Transitions to subsequent slides
+- Suggested teaching time for each slide
+
+Ensure the total suggested teaching time adds up to ${Number.isFinite(Number(v.hours)) && Number(v.hours) > 0 ? Number(v.hours) * 60 : "[total minutes]"} minutes.
+
+### 7. Assessment and student engagement
+
+- Begin with an interesting real-life problem or thought-provoking question.
+- Connect theoretical concepts to practical situations.
+- Include one fully solved numerical example.
+- Include three quick-check questions covering conceptual, mathematical and application-level understanding.
+- Provide correct answers with clear reasoning.
+- Align all questions with the learning outcomes in the lesson plan.
+
+### 8. Textbook references
+
+- Use only the textbooks and references prescribed in the attached syllabus and lesson plan.
+- Include relevant reference codes or author names.
+- Do not invent chapter numbers, page numbers or citations.
+- Provide the relevant prescribed references on the concluding slide.
+
+### 9. Final quality verification
+
+Before generating the final PowerPoint file:
+
+- Recheck every mathematical formula.
+- Independently verify every numerical calculation and intermediate result.
+- Verify technical terminology, notation and diagram labels.
+- Check spelling and grammar.
+- Verify syllabus coverage and learning outcome alignment.
+- Confirm consecutive slide numbering and the correct total slide count.
+- Ensure no slide contains overlapping, clipped or out-of-frame content.
+- Confirm that all speaker notes are included.
+- Verify that the PowerPoint opens successfully and remains editable.
+
+### 10. Final deliverable
+
+Provide a professionally designed, classroom-ready and fully editable PowerPoint (.pptx) file suitable for undergraduate students at SASTRA Deemed University.
+
+
+
+**Filename:** ${v.code}_Topic_${v.topicId}_${v.topic.replace(/\s+/g, "_")}.pptx
+
+
+
+The presentation should be self-contained, conceptually rich, mathematically accurate and suitable for delivering a complete ${Number(v.hours) === 1 ? "one" : v.hours}-hour classroom lecture.`},
  {id:3,title:'3. Activities & Discussion',desc:'3 activities and 8 discussion questions · Student + Teacher copy',needsTopic:true,
   text:v=>`For Topic ${v.topicId}: ${v.topic}, prepare two editable Word (.docx) files.
 
