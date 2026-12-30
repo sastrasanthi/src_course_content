@@ -18,6 +18,7 @@
   .prof{padding:17px 15px 21px;width:100%;background:#fff;color:#1b3762;line-height:1.45;font-size:17px}
   .prof a{font-size:14px;color:#4b607d;text-decoration:none;display:inline-block;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}.prof a:hover{text-decoration:underline}
   @media(max-width:440px){.logo-band{padding:18px 15px 12px}.campus{font-size:clamp(11px,3.3cqw,14px);letter-spacing:0;padding:8px 3px 12px}.pranali-box{width:calc(100% - 16px);margin:0 8px;padding:22px 12px}header p{font-size:14px}}
+  [hidden]{display:none!important}
   main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
   nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 20px}
   nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
@@ -293,7 +294,8 @@ Give two editable Word (.docx) files:
 File 1: the questions only.
 File 2: for each question, when to ask it, the expected answer, a likely wrong answer, and how to lead from it into the topic.
 Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.`}, 
- {id:6,title:'6. All Four Quadrants (Q1–Q4)',desc:'Complete topic package · E-tutorial, e-content, discussion and assessment · one combined prompt',needsTopic:true,text:allQuadrantsPrompt}
+ {id:6,title:'6. All Four Quadrants (Q1–Q4)',desc:'Complete topic package · E-tutorial, e-content, discussion and assessment · one combined prompt',needsTopic:true,text:allQuadrantsPrompt},
+ {id:7,title:'7. Full Unit — All Four Quadrants',desc:'Select a unit and type FULL · one consolidated editable file per resource type',needsTopic:true,text:fullUnitPrompt}
 ];
 function quadrantStem(v){
  const clean=s=>String(s).trim().replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^_+|_+$/g,'');
@@ -318,7 +320,44 @@ function allQuadrantsPrompt(v){
  'FINAL VERIFICATION & DOWNLOAD\nUse the same exact topic ID and wording, learning outcome, course details, prescribed references and consistent notation across all six files. Keep learner-facing questions free of answer hints. Include SASTRA institutional details on the first page/slide of each file. Do not put Student Copy or Teacher Copy labels inside the documents. Check mathematical accuracy, solutions, marks, slide boundaries, spelling, numbering, file integrity and editability. If the lesson plan is missing or inconsistent, ask for clarification before creating content.\nReturn separate downloadable files with these exact names:\n'+f.map(x=>'• '+x).join('\n')+'\nAlso bundle all six files in a single downloadable ZIP named All_Quadrants_'+s+'.zip. Do not replace the editable files with PDFs or merely provide their text; if file creation or ZIP creation is unsupported, say so explicitly.'
  ].join('\n\n');
 }
+function unitFileNames(unit){
+ const u='Unit'+unit;
+ return [
+  'Q1_'+u+'_slides.pptx','Q1_'+u+'_notes.docx',
+  'Q2_'+u+'_study_material.docx','Q2_'+u+'_summary.docx',
+  'Q3_'+u+'_activities_discussion.docx','Q3_'+u+'_Teacher_Guide.docx',
+  'Q4_'+u+'_quizzes.docx','Q4_'+u+'_Answer_Key.docx'
+ ];
+}
+function unitsInPlan(topics){
+ return [...new Set([...topics.keys()].map(id=>id.split('.')[0]))];
+}
+function resolveFullUnit(input,unit,topics){
+ if(!topics.size)return {error:'Select the Word lesson plan first.'};
+ if(!unit||!unitsInPlan(topics).includes(unit))return {error:'Select a unit from the lesson plan.'};
+ if(String(input||'').trim().toLowerCase()!=='full')return {error:'Type FULL to request all four quadrants for the entire selected unit.'};
+ const items=[...topics].filter(([id])=>id.split('.')[0]===unit).map(([topicId,entry])=>({topicId,...entry,topic:entry.allTopics?.join('; ')||entry.topic}));
+ if(!items.some(item=>item.hours>0))return {error:'No teaching hours found for Unit '+unit+'. Check the lesson plan.'};
+ return {id:'Unit'+unit,unit,items};
+}
+function fullUnitPrompt(v){
+ const f=unitFileNames(v.unit), teaching=v.items.filter(t=>t.hours>0), hours=teaching.reduce((n,t)=>n+t.hours,0);
+ const budget=teaching.reduce((a,t)=>{const b=slideBudget(t.hours);return {min:a.min+b.min,max:a.max+b.max}},{min:0,max:0});
+ const specs=v.items.map(t=>'• '+t.topicId+' — '+t.topic+' | '+t.hours+' teaching hour(s)'+(t.hours>0?' | '+slideBudget(t.hours).min+'–'+slideBudget(t.hours).max+' instructional slides':' | supporting activity, assessment or revision; use the exact row type')+(t.details?.length?'\n  '+t.details.map(d=>d.type+(d.outcome?' | Outcome: '+d.outcome:'')+(d.reference?' | Reference: '+d.reference:'')).join('\n  '):'')).join('\n');
+ const classSize=v.classSize==='[classSize]'?'Make activities adaptable to the actual class size.':'Class size: '+v.classSize+'.';
+ return [
+  'FULL UNIT — ALL FOUR QUADRANTS: '+v.topicId+'. Create the actual editable consolidated files, one file per resource type, for the ENTIRE selected unit, not one file per topic. Use only the attached authoritative Word lesson plan and syllabus. Preserve all topic IDs, exact wording, order, learning outcomes, prescribed references and row types. If the sources are missing or inconsistent, ask for clarification rather than inventing content.',
+  'Institution: Srinivasa Ramanujan Centre, SASTRA Deemed University, Kumbakonam. Course: '+v.course+' ('+v.code+'); Coordinator: '+v.coordinator+'; Semester: '+v.sem+'; Academic year: '+v.year+'. Unit '+v.unit+'; '+v.items.length+' lesson-plan topic IDs; '+teaching.length+' teaching topic IDs; '+hours+' teaching hours ('+(hours*60)+' minutes). Use the official SASTRA logo if supplied.',
+  'UNIT COVERAGE IN LESSON-PLAN ORDER:\n'+specs+'\nTreat teaching rows as instructional content; activity rows as classroom/lab tasks; testing rows as assessment coverage; and revision rows as unit synthesis. Cover every row in the appropriate resource; do not miscount non-teaching hours as lecture time.',
+  'Q1 — E-TUTORIAL\n'+f[0]+': ONE editable widescreen PowerPoint deck containing all teaching topics in order, with '+budget.min+'–'+budget.max+' instructional slides in total (12–15 per teaching hour, scaled as listed), plus any necessary unit title/contents/section dividers. Preserve full topic-level requirements, learning outcomes, opening questions, definitions in highlighted blocks, formula blocks with all notation explained, diagrams, worked examples with verified steps, misconceptions, summaries, quick checks and answers. Use SASTRA blue, white and golden-yellow styling, 30 pt titles and 22 pt body wherever possible, at least seven concise meaningful points on instructional slides where appropriate, safe margins, editable shapes and continuous slide numbers current/actual total. Each slide has detailed speaker notes; all teaching times total '+(hours*60)+' minutes. Include unit and topic ID in the footer; check that nothing overlaps or is clipped.\n'+f[1]+': ONE editable Word lecture-notes and recording-script document aligned to the consolidated deck; include slide numbers, teacher explanations, step-by-step instructions, formulae, examples, interactions, expected responses, transitions and time allocations; preserve the same '+(hours*60)+'-minute schedule.',
+  'Q2 — E-CONTENT\n'+f[2]+': ONE comprehensive editable Word study-material document with unit contents and sections for every teaching topic, prerequisites, learning outcomes, definitions, explanations, labelled diagrams, equations with notation, worked examples, applications, misconceptions, glossary and prescribed references. Give full depth for each topic.\n'+f[3]+': ONE editable Word unit-summary and revision document with topic-wise takeaways, a formula/notation reference, concept relationships, common errors and revision coverage of the lesson-plan revision rows; avoid needless repetition.',
+  'Q3 — DISCUSSION & ENGAGEMENT\n'+f[4]+': ONE editable Word learner-facing document with three low-cost activities (individual, pair, group), eight graded discussion questions and ten triggering questions (3 opening, 4 during, 3 closing) for EACH teaching topic. Include aim, time, materials and steps; incorporate the unit’s actual activity/lab rows and any appropriate revision engagement. No answers or hints. '+classSize+'\n'+f[5]+': ONE editable Word teacher guide containing the matching expected results, 10-mark activity rubrics, discussion answer points and follow-ups, timing, expected and likely wrong triggering answers, and transitions, including the planned activity rows. Use matching topic IDs and question numbers.',
+  'Q4 — ASSESSMENT\n'+f[6]+': ONE editable Word unit question bank with topic-wise sections. For EACH teaching topic include 15 MCQs (5 easy, 5 medium, 5 hard; four options and one correct answer), 4 real-world scenario questions with 2–3 subquestions and 12 Bloom questions (two per level, appropriate action verbs). Show marks and Bloom level for every question. Include coverage of the unit’s actual testing rows; do not reveal answers or hints.\n'+f[7]+': ONE editable Word answer key using identical topic IDs and question numbers, correct MCQ option and why all alternatives are incorrect, complete worked scenario/Bloom solutions and marking schemes. Independently solve every question and verify totals.',
+  'CONSOLIDATION AND DELIVERY\nCreate exactly these eight editable files, with one document/deck per resource type for the whole unit. If drafting topic-by-topic, merge each resource type before delivery, preserving topic headings, contents/navigation, continuous slide numbering, matching question IDs and all material. Do not merge different resource types together or return separate topic files. Use institutional details on the first page/slide, consistent formatting and relevant prescribed references; do not invent chapters/pages. Do not put Student Copy or Teacher Copy inside document titles, headers or footers.\n'+f.map(x=>'• '+x).join('\n')+'\nReturn the eight files as separate downloads AND a single ZIP named All_Quadrants_'+v.topicId+'.zip. If file creation, merging or packaging is not available, disclose this rather than claiming it was completed.'
+ ].join('\n\n');
+}
 let selectedPrompt=1;
+let selectedUnit='',fullUnitCommand='';
 let lessonPlanTopics=new Map(), lessonPlanName='', lessonPlanStatus='', lessonPlanLoadId=0;
 const FIELDS=[['code','Course Code','e.g. MAT338'],['course','Course Name','e.g. Neural Networks & Deep Learning'],['coordinator','Coordinator Name','Your name'],['sem','Semester','e.g. 6'],['year','Year','e.g. 2026-27'],['credits','Credits','e.g. 5'],['topicId','Topic ID or range','e.g. 1.5 or 1.1-1.7'],['classSize','Class Size','60']];
 async function docxXml(file){
@@ -357,7 +396,7 @@ function parseLessonPlan(xml){
  const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
  const grouped=new Map();
  for(const table of doc.getElementsByTagNameNS('*','tbl')){
-  let idCol=-1,topicCol=-1,typeCol=-1,hourCol=-1;
+  let idCol=-1,topicCol=-1,typeCol=-1,hourCol=-1,outcomeCol=-1,referenceCol=-1;
   for(const row of child(table,'tr')){
    const cells=child(row,'tc').map(cellText);
    const headers=cells.map(norm);
@@ -366,15 +405,17 @@ function parseLessonPlan(xml){
    if(id>=0&&topic>=0){
     idCol=id;topicCol=topic;typeCol=headers.findIndex(t=>t==='type'||t.startsWith('type'));
     hourCol=headers.findIndex(t=>t==='hourno'||t==='hournumber'||t==='hour');
+    outcomeCol=headers.findIndex(t=>t.startsWith('learningoutcome'));referenceCol=headers.findIndex(t=>t.includes('reference'));
     continue;
    }
    if(idCol<0||topicCol<0)continue;
    const key=(cells[idCol]||'').trim(),name=(cells[topicCol]||'').trim();
    if(!/^\d+(?:\.\d+)+$/.test(key)||!name)continue;
    let entry=grouped.get(key);
-   if(!entry){entry={all:[],teaching:[],teachingHours:0,rows:0,hasType:typeCol>=0};grouped.set(key,entry);}
+   if(!entry){entry={all:[],teaching:[],teachingHours:0,rows:0,hasType:typeCol>=0,details:[]};grouped.set(key,entry);}
    if(!entry.all.includes(name))entry.all.push(name);
    entry.rows++;
+   entry.details.push({type:cells[typeCol]||'Teaching (type not specified)',outcome:cells[outcomeCol]||'',reference:cells[referenceCol]||''});
    const typed=typeCol>=0;entry.hasType=entry.hasType||typed;
    if(!typed||/^teaching$/i.test((cells[typeCol]||'').trim())){
     if(!entry.teaching.includes(name))entry.teaching.push(name);
@@ -385,7 +426,7 @@ function parseLessonPlan(xml){
   }
  }
  if(!grouped.size)throw new Error('No matching topic table found. Upload the editable lesson plan with Topic ID and Topic and subtopics columns.');
- return new Map(Array.from(grouped,([id,e])=>[id,{topic:(e.teaching.length?e.teaching:e.all).join('; '),hours:e.teachingHours,rows:e.rows}]));
+ return new Map(Array.from(grouped,([id,e])=>[id,{topic:(e.teaching.length?e.teaching:e.all).join('; '),hours:e.teachingHours,rows:e.rows,details:e.details,allTopics:e.all}]));
 }
 async function lessonPlanChosen(input){
  const file=input.files?.[0];if(!file)return;
@@ -395,7 +436,7 @@ async function lessonPlanChosen(input){
   if(!/\.docx$/i.test(file.name))throw new Error('Select an editable Word (.docx) lesson plan.');
   const result=parseLessonPlan(await docxXml(file));
   if(loadId!==lessonPlanLoadId)return;
-  lessonPlanTopics=result;lessonPlanStatus=lessonPlanName+' — '+result.size+' topic IDs found. Enter a topic ID or inclusive range.';
+  lessonPlanTopics=result;lessonPlanStatus=lessonPlanName+' — '+result.size+' topic IDs found. Enter a topic ID, inclusive range, or choose Full Unit.';
  }catch(e){if(loadId!==lessonPlanLoadId)return;lessonPlanStatus=e.message||'Could not read the lesson plan.';}
  updateReady();
 }
@@ -419,6 +460,7 @@ function resolveTopicSelection(input,topics){
   return {id:start===end?start:start+'-'+end,items};
 }
 function selectedTopic(){
+  if(selectedPrompt===7)return resolveFullUnit(fullUnitCommand,selectedUnit,lessonPlanTopics);
   return resolveTopicSelection(document.getElementById('f_topicId')?.value,lessonPlanTopics);
 }
 function builderValues(selection=selectedTopic()){
@@ -428,6 +470,7 @@ function builderValues(selection=selectedTopic()){
   v.topic=items[0]?.topic||'[topic]';
   v.hours=items[0]?.hours>0?String(items[0].hours):'[hours]';
   v.items=items;
+  if(selection.unit){v.unit=selection.unit;v.topic='Entire Unit '+selection.unit;v.hours=String(items.reduce((sum,t)=>sum+t.hours,0));}
   return v;
 }
 function topicValues(v,item){return {...v,topicId:item.topicId,topic:item.topic,hours:String(item.hours),items:[item]};}
@@ -469,14 +512,18 @@ function renderBuilder(){
   const saved=JSON.parse(localStorage.getItem('fdpBuilder')||'{}');
   document.getElementById('builder').innerHTML=`
    <h2>Prompt Builder</h2>
-   <p class="sub">Fill your course details once. For Prompts 2–6, select the Word lesson plan and enter a single Topic ID (1.5) or an inclusive range (1.1-1.7). Topic names and teaching hours are retrieved automatically in lesson-plan order.</p>
-   <div class="grid">${FIELDS.map(([id,label,ph])=>`<label>${label}<input id="f_${id}" placeholder="${ph}" value="${esc(saved[id]||'')}" oninput="saveBuilder()"></label>`).join('')}</div>
-   <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${p.id===6?'bundle':''} ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
+   <p class="sub">Fill your course details once. For Prompts 2–6, select the Word lesson plan and enter a single Topic ID (1.5) or an inclusive range (1.1-1.7). For Prompt 7, choose a unit and type FULL to consolidate all its topics. Topic names and teaching hours are retrieved automatically.</p>
+   <div class="grid">${FIELDS.map(([id,label,ph])=>`<label ${id==='topicId'&&selectedPrompt===7?'hidden':''}>${label}<input id="f_${id}" placeholder="${ph}" value="${esc(saved[id]||'')}" oninput="saveBuilder()"></label>`).join('')}</div>
+   <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${p.id>=6?'bundle':''} ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
    <div id="lessonPlanPanel" style="margin-top:14px" ${selectedPrompt===1?'hidden':''}>
      <label style="display:block;font-size:13px;color:var(--muted)">Lesson plan (.docx)
        <input type="file" id="lessonPlanFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:block;margin-top:6px" onchange="lessonPlanChosen(this)">
      </label>
      <p class="sub" id="lessonPlanStatus" role="status" aria-live="polite" style="margin-top:8px"></p>
+     <div id="fullUnitPanel" class="grid" style="margin:12px 0" ${selectedPrompt===7?'':'hidden'}>
+       <label>Unit<select id="fullUnitSelect" aria-label="Select unit" onchange="selectedUnit=this.value;updateReady()" style="width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:15px"></select></label>
+       <label>Entire unit request<input id="f_fullUnit" placeholder="Type FULL" value="${esc(fullUnitCommand)}" oninput="fullUnitCommand=this.value;updateReady()" autocomplete="off"></label>
+     </div>
      <div id="resolvedTopic" style="white-space:pre-wrap;margin-bottom:8px;font-weight:600" aria-live="polite"></div>
    </div>
    <div id="quadrantFiles" hidden></div>
@@ -492,7 +539,7 @@ function renderBuilder(){
      <button class="btn alt" onclick="openAI('gemini')">Open in Gemini</button>
      <button class="btn alt" onclick="openAI('claude')">Open in Claude</button>
    </div>
-   <p class="sub" style="margin-top:10px">Tip: For Prompt 1, attach the syllabus in the AI chat. For Prompts 2–6, attach the same lesson plan in the AI chat after opening it. The app reads the Word file locally to find the topic; it does not upload the file to the AI service.</p>`;
+   <p class="sub" style="margin-top:10px">Tip: For Prompt 1, attach the syllabus in the AI chat. For Prompts 2–7, attach the same lesson plan in the AI chat after opening it. The app reads the Word file locally to find the topic; it does not upload the file to the AI service.</p>`;
   updateReady();
 }
 function saveBuilder(){
@@ -503,13 +550,15 @@ function updateReady(){
   const p=BUILDER_PROMPTS.find(x=>x.id===selectedPrompt);
   const el=document.getElementById('readyPrompt');
   const status=document.getElementById('lessonPlanStatus'),resolved=document.getElementById('resolvedTopic');
+  const unitSelect=document.getElementById('fullUnitSelect');
+  if(unitSelect&&p.id===7){const units=unitsInPlan(lessonPlanTopics);if(!units.includes(selectedUnit))selectedUnit=units[0]||'';unitSelect.innerHTML=units.length?units.map(u=>'<option value="'+esc(u)+'">Unit '+esc(u)+'</option>').join(''):'<option value="">Upload lesson plan first</option>';unitSelect.value=selectedUnit;unitSelect.disabled=!units.length;}
   const selection=selectedTopic(), items=selection.items||[], v=builderValues(selection);
   const multiple=items.length>1, noHours=items.filter(item=>item.hours<=0);
   if(status)status.textContent=lessonPlanStatus||(lessonPlanName?'Reading '+lessonPlanName:'Choose the Word lesson plan generated by Prompt 1.');
   if(resolved)resolved.textContent=items.length?items.length+' topic(s) selected · '+items.reduce((sum,item)=>sum+item.hours,0)+' teaching hour(s)\n'+items.map(item=>item.topicId+' — '+item.topic+(item.hours>0?' ('+item.hours+' h)':' (no teaching hours listed)')).join('\n'):selection.error||'';
   const blocked=p.needsTopic&&(!items.length||((p.id===2||p.id===6)&&noHours.length>0));
   if(el){
-    el.value=blocked?'':(p.needsTopic&&multiple?rangePrompt(p,v):p.text(v));
+    el.value=blocked?'':(p.id===7?fullUnitPrompt(v):p.needsTopic&&multiple?rangePrompt(p,v):p.text(v));
     el.placeholder=blocked?(noHours.length?'No teaching hours found for: '+noHours.map(x=>x.topicId).join(', ')+'. Select a teaching topic or range.':selection.error||'Select a lesson plan and enter a Topic ID or range.'):'';
     if(!blocked&&p.needsTopic)el.value+='\n\nUse the attached lesson plan as the authoritative source. Match the exact Topic ID and topic wording, learning outcome and prescribed references for every selected topic. If the plan is missing or inconsistent, ask for clarification rather than inventing a topic.';
     if(!blocked&&p.id>=3&&p.id<=5)el.value+='\nDo not include version labels such as “Student Copy” or “Teacher Copy” in the document titles, headers or footers; distinguish the two files by filename only.';
@@ -517,14 +566,14 @@ function updateReady(){
   }
   const bundle=document.getElementById('quadrantFiles'), download=document.getElementById('downloadQuadrantPrompt');
   if(bundle){
-    bundle.hidden=blocked||(!multiple&&p.id!==6)||!p.needsTopic;
+    bundle.hidden=blocked||(!multiple&&p.id<6)||!p.needsTopic;
     if(!bundle.hidden){
-      const files=items.flatMap(item=>requestedFiles(p,topicValues(v,item)));
-      const zip=multiple?packageName(p,v):'All_Quadrants_'+quadrantStem(v)+'.zip';
+      const files=p.id===7?unitFileNames(v.unit):items.flatMap(item=>requestedFiles(p,topicValues(v,item)));
+      const zip=p.id===7?'All_Quadrants_'+v.topicId+'.zip':multiple?packageName(p,v):'All_Quadrants_'+quadrantStem(v)+'.zip';
       bundle.innerHTML='<b>Requested output files ('+files.length+' files, generated in the AI chat)</b><ul>'+files.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul><p style="margin:8px 0 0">ZIP: '+esc(zip)+'</p><p style="margin:8px 0 0">Copy or download the prompt, open your AI chat, attach the lesson plan and logo, then download the generated files there. PRANALI does not itself call an AI file-generation API.</p>';
     }else bundle.textContent='';
   }
-  if(download)download.hidden=!p.needsTopic||(!multiple&&p.id!==6);
+  if(download)download.hidden=!p.needsTopic||(!multiple&&p.id<6);
   document.querySelectorAll('#promptActions button').forEach(btn=>{btn.disabled=blocked;});
 }
 function downloadBundlePrompt(){
@@ -533,7 +582,7 @@ function downloadBundlePrompt(){
  if(!text||!p.needsTopic||!v.items.length)return;
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
- a.download=(v.items.length>1?packageName(p,v).replace(/\.zip$/,''):'All_Quadrants_'+quadrantStem(v))+'_Prompt.txt';
+ a.download=(p.id===7?'All_Quadrants_'+v.topicId:v.items.length>1?packageName(p,v).replace(/\.zip$/,''):'All_Quadrants_'+quadrantStem(v))+'_Prompt.txt';
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 async function copyReady(btn){
@@ -554,7 +603,7 @@ async function openAI(which){
     alert('Please fill in all your details first \u2014 some fields are empty, so placeholders would be sent instead.');
     return;
   }
-  if(selectedPrompt===6||builderValues().items.length>1||text.length>5000){
+  if(selectedPrompt>=6||builderValues().items.length>1||text.length>5000){
     // Long prompts are copied rather than passed in a query URL.
     const target={chatgpt:'https://chatgpt.com/',claude:'https://claude.ai/new',gemini:'https://gemini.google.com/app'}[which];
     window.open(target,'_blank','noopener');
