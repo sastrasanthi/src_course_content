@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PRANALI</title>
-<meta name="description" content="Prompt Repositary And Navigation for Academic Learning Instructions.">
+<meta name="description" content="Prompt-driven Resource for Academic Navigation, Assistance, Learning and Innovation.">
 <style>
   :root{--navy:#101d42;--gold:#c9a227;--bg:#f6f7fb;--card:#fff;--text:#17203a;--muted:#667085;--line:#e4e7f0}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-  header{position:relative;background:linear-gradient(135deg,var(--navy),#1d2f66);color:#fff;padding:34px 20px 28px;text-align:center}
-  .top-logo{display:block;margin:0 auto 14px;width:min(300px,70vw);background:#fff;border-radius:10px;padding:6px 8px}
-  .prof{position:absolute;top:16px;right:18px;text-align:right;font-size:14px;color:#d8def2;line-height:1.5}
-  .prof b{color:#fff}
-  @media(max-width:700px){.prof{position:static;text-align:center;margin-bottom:12px}}
-  header h1{margin:0 0 8px;font-size:clamp(26px,6vw,40px)} header p{margin:0;color:#d8def2}
-  .badge{display:inline-block;margin-bottom:12px;padding:4px 12px;border:1px solid var(--gold);border-radius:999px;color:#f3d97b;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+  header{width:100%;background:#fff;color:#19335c;border-bottom:1px solid #d7dfeb;border-top:4px solid #1a3562;text-align:center;font-family:Arial,Helvetica,sans-serif;container-type:inline-size}
+  .logo-band{width:100%;display:flex;align-items:center;justify-content:center;padding:21px 25px 15px;background:#fff}
+  .top-logo{display:block;width:100%;max-width:420px;height:auto;object-fit:contain}
+  .campus{width:100%;padding:10px 7px 14px;font-size:clamp(11px,3.3cqw,25px);line-height:1.4;white-space:nowrap;font-weight:700;color:#1b3762;letter-spacing:.12px;background:#fff}
+  .pranali-box{background:linear-gradient(110deg,#112849,#1c3868);width:calc(100% - 28px);margin:0 14px;border:1px solid #cda853;border-radius:7px;padding:24px 20px 25px;color:#fff}
+  header h1{margin:0 0 10px;font-size:clamp(33px,5.5vw,48px);color:#edc668;font-weight:800;letter-spacing:3px;line-height:1.08}
+  header p{font-size:16px;line-height:1.55;color:#f0f4fc;max-width:700px;margin:0 auto}
+  .prof{padding:17px 15px 21px;width:100%;background:#fff;color:#1b3762;line-height:1.45;font-size:17px}
+  .prof a{font-size:14px;color:#4b607d;text-decoration:none;display:inline-block;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}.prof a:hover{text-decoration:underline}
+  @media(max-width:440px){.logo-band{padding:18px 15px 12px}.campus{font-size:clamp(11px,3.3cqw,14px);letter-spacing:0;padding:8px 3px 12px}.pranali-box{width:calc(100% - 16px);margin:0 8px;padding:22px 12px}header p{font-size:14px}}
   main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
   nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 20px}
   nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
@@ -42,11 +45,13 @@
 </head>
 <body>
 <header>
-  <div class="prof"><b>Prof. B. Santhi</b><br>shanthi@cse.sastra.ac.in</div>
-  <img class="top-logo logo-preview" data-src="files/sastra-logo.jpg.b64.txt" alt="SASTRA Deemed to be University">
-  <span class="badge">Srinivasa Ramanujan Centre, Kumbakonam</span>
-  <h1>PRANALI</h1>
-  <p>Prompt Repositary And Navigation for Academic Learning Instructions</p>
+  <div class="logo-band"><img class="top-logo logo-preview" data-src="files/sastra-logo.jpg.b64.txt" alt="SASTRA Deemed University"></div>
+  <div class="campus">SRINIVASA RAMANUJAN CENTER, KUMBAKONAM</div>
+  <div class="pranali-box">
+    <h1>PRANALI</h1>
+    <p>Prompt-driven Resource for Academic Navigation, Assistance, Learning and Innovation</p>
+  </div>
+  <div class="prof"><b>Prof. B. Santhi</b><br><a href="mailto:shanthi@cse.sastra.ac.in">shanthi@cse.sastra.ac.in</a></div>
 </header>
 <main>
   <div class="builder" id="builder"></div>
