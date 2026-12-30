@@ -37,6 +37,11 @@
   .pcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}@media(max-width:560px){.pcards{grid-template-columns:1fr}}
   .pcard{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;background:#fff;cursor:pointer;font-size:15px}
   .pcard.active{border-color:var(--navy);background:#eef1fa}
+  .pcard.bundle{border:2px solid var(--gold);background:#fffdf5}
+  .pcard.bundle.active{background:#fff3ce;border-color:#a17b12}
+  #quadrantFiles{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fffdf5;font-size:13px;overflow-wrap:anywhere}
+  #quadrantFiles ul{margin:6px 0 0;padding-left:20px}
+  #quadrantFiles li{margin:4px 0}
   .pcard b{display:block;margin-bottom:4px}.pcard span{color:var(--muted);font-size:13px}
   #readyPrompt{width:100%;min-height:180px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:14px;white-space:pre-wrap}
   .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -287,8 +292,32 @@ Solve every question again before finalising, and make sure each MCQ has only on
 Give two editable Word (.docx) files:
 File 1: the questions only.
 File 2: for each question, when to ask it, the expected answer, a likely wrong answer, and how to lead from it into the topic.
-Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.`}
+Put the course details (${v.course}, ${v.code}, ${v.coordinator}, Semester ${v.sem}, ${v.year}) on the first page of both files.`}, 
+ {id:6,title:'6. All Four Quadrants (Q1–Q4)',desc:'Complete topic package · E-tutorial, e-content, discussion and assessment · one combined prompt',needsTopic:true,text:allQuadrantsPrompt}
 ];
+function quadrantStem(v){
+ const clean=s=>String(s).trim().replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^_+|_+$/g,'');
+ return clean(v.topicId)+'_'+clean(v.topic);
+}
+function quadrantFiles(v){
+ const s=quadrantStem(v);
+ return ['Q1_'+s+'.pptx','Q2_'+s+'.docx','Q3_'+s+'.docx','Q3_'+s+'_Teacher_Guide.docx','Q4_'+s+'.docx','Q4_'+s+'_Answer_Key.docx'];
+}
+function allQuadrantsPrompt(v){
+ const f=quadrantFiles(v),s=quadrantStem(v);
+ const presentation=BUILDER_PROMPTS.find(p=>p.id===2).text(v).replace(/^\*\*Filename:\*\*.*$/m,'**Filename:** '+f[0]);
+ const assessment=BUILDER_PROMPTS.find(p=>p.id===4).text(v);
+ const classSize=v.classSize==='[classSize]'?'Make the group activities adaptable to the actual class size.':'Class size: '+v.classSize+'.';
+ return [
+ 'Create ALL FOUR QUADRANTS of teaching and learning content for the selected topic in one response. Generate the actual editable files, not merely outlines or a plan.',
+ 'Institution: Srinivasa Ramanujan Centre, SASTRA Deemed University, Kumbakonam. Course: '+v.course+' ('+v.code+'); Course Coordinator: '+v.coordinator+'; Semester: '+v.sem+'; Academic year: '+v.year+'. Topic ID: '+v.topicId+'; exact topic: '+v.topic+'; teaching duration: '+v.hours+' hour(s). Use the attached lesson plan and prescribed syllabus as authoritative sources; use the official SASTRA logo if supplied.',
+ 'QUADRANT 1 — E-TUTORIAL | Editable PowerPoint with a complete lecture narration in the speaker notes\n'+presentation+'\nThe notes must also serve as a recording-ready lecture script. Include clear visual cues and time allocations.',
+ 'QUADRANT 2 — E-CONTENT | Editable Word study material\nFilename: '+f[1]+'\nWrite comprehensive, self-contained undergraduate reading material for the exact topic. Include learning outcomes, prerequisites, important definitions, progressively explained concepts, labelled diagrams where appropriate, formulae with every symbol explained, worked examples with verified steps, practical applications, misconceptions, summary, glossary and prescribed references. Use simple English, academic rigour, editable text, clear headings and SASTRA styling. Do not invent reference details or include topics outside the syllabus.',
+ 'QUADRANT 3 — DISCUSSION & ENGAGEMENT | Two editable Word files\nFilename: '+f[2]+'\nCreate three low-cost classroom activities (individual, pair and group), each with aim, time, materials and steps; eight discussion questions progressing from easy to challenging; and ten triggering questions (three opening, four during teaching, three closing). Avoid yes/no and mere definition questions in the triggering set. Do not include answers or hints.\nFilename: '+f[3]+'\nGive expected results and a 10-mark rubric for each activity; key answer points and a follow-up question for each of the eight discussion questions; for each triggering question give timing, expected answer, likely wrong answer and how to lead into the lesson. '+classSize,
+ 'QUADRANT 4 — ASSESSMENT | Two editable Word files\nUse the following question-bank requirements. Save the questions-only file as '+f[4]+' and the answer key as '+f[5]+'.\n'+assessment,
+ 'FINAL VERIFICATION & DOWNLOAD\nUse the same exact topic ID and wording, learning outcome, course details, prescribed references and consistent notation across all six files. Keep learner-facing questions free of answer hints. Include SASTRA institutional details on the first page/slide of each file. Do not put Student Copy or Teacher Copy labels inside the documents. Check mathematical accuracy, solutions, marks, slide boundaries, spelling, numbering, file integrity and editability. If the lesson plan is missing or inconsistent, ask for clarification before creating content.\nReturn separate downloadable files with these exact names:\n'+f.map(x=>'• '+x).join('\n')+'\nAlso bundle all six files in a single downloadable ZIP named All_Quadrants_'+s+'.zip. Do not replace the editable files with PDFs or merely provide their text; if file creation or ZIP creation is unsupported, say so explicitly.'
+ ].join('\n\n');
+}
 let selectedPrompt=1;
 let lessonPlanTopics=new Map(), lessonPlanName='', lessonPlanStatus='', lessonPlanLoadId=0;
 const FIELDS=[['code','Course Code','e.g. MAT338'],['course','Course Name','e.g. Neural Networks & Deep Learning'],['coordinator','Coordinator Name','Your name'],['sem','Semester','e.g. 6'],['year','Year','e.g. 2026-27'],['credits','Credits','e.g. 5'],['topicId','Topic ID','e.g. 2.3'],['classSize','Class Size','60']];
@@ -382,9 +411,9 @@ function renderBuilder(){
   const saved=JSON.parse(localStorage.getItem('fdpBuilder')||'{}');
   document.getElementById('builder').innerHTML=`
    <h2>Prompt Builder</h2>
-   <p class="sub">Fill your course details once. For Prompts 2–5, select the Word lesson plan and enter only the Topic ID. The topic name and teaching hours are retrieved automatically.</p>
+   <p class="sub">Fill your course details once. For Prompts 2–6, select the Word lesson plan and enter only the Topic ID. The topic name and teaching hours are retrieved automatically.</p>
    <div class="grid">${FIELDS.map(([id,label,ph])=>`<label>${label}<input id="f_${id}" placeholder="${ph}" value="${esc(saved[id]||'')}" oninput="saveBuilder()"></label>`).join('')}</div>
-   <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
+   <div class="pcards">${BUILDER_PROMPTS.map(p=>`<button class="pcard ${p.id===6?'bundle':''} ${selectedPrompt===p.id?'active':''}" onclick="selectedPrompt=${p.id};renderBuilder()"><b>${p.title}</b><span>${p.desc}</span></button>`).join('')}</div>
    <div id="lessonPlanPanel" style="margin-top:14px" ${selectedPrompt===1?'hidden':''}>
      <label style="display:block;font-size:13px;color:var(--muted)">Lesson plan (.docx)
        <input type="file" id="lessonPlanFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:block;margin-top:6px" onchange="lessonPlanChosen(this)">
@@ -392,6 +421,7 @@ function renderBuilder(){
      <p class="sub" id="lessonPlanStatus" role="status" aria-live="polite" style="margin-top:8px"></p>
      <div id="resolvedTopic" style="white-space:pre-wrap;margin-bottom:8px;font-weight:600" aria-live="polite"></div>
    </div>
+   <div id="quadrantFiles" hidden></div>
    <textarea id="readyPrompt" readonly aria-label="Ready-to-use prompt"></textarea>
    <label style="display:block;margin-top:14px;font-size:13px;color:var(--muted)">Syllabus PDF (select here, attach in AI chat)
      <input type="file" id="syllabusFile" accept=".pdf,.doc,.docx" style="display:block;margin-top:6px" onchange="syllabusChosen(this)">
@@ -399,11 +429,12 @@ function renderBuilder(){
    <p class="sub" id="syllabusNote" style="margin-top:6px"></p>
    <div class="actions" id="promptActions">
      <button class="btn" onclick="copyReady(this)">Copy prompt</button>
+     <button id="downloadQuadrantPrompt" class="btn alt" onclick="downloadBundlePrompt()" hidden>Download combined prompt</button>
      <button class="btn alt" onclick="openAI('chatgpt')">Open in ChatGPT</button>
      <button class="btn alt" onclick="openAI('gemini')">Open in Gemini</button>
      <button class="btn alt" onclick="openAI('claude')">Open in Claude</button>
    </div>
-   <p class="sub" style="margin-top:10px">Tip: For Prompt 1, attach the syllabus in the AI chat. For Prompts 2–5, attach the same lesson plan in the AI chat after opening it. The app reads the Word file locally to find the topic; it does not upload the file to the AI service.</p>`;
+   <p class="sub" style="margin-top:10px">Tip: For Prompt 1, attach the syllabus in the AI chat. For Prompts 2–6, attach the same lesson plan in the AI chat after opening it. The app reads the Word file locally to find the topic; it does not upload the file to the AI service.</p>`;
   updateReady();
 }
 function saveBuilder(){
@@ -417,14 +448,31 @@ function updateReady(){
   const id=(document.getElementById('f_topicId')?.value||'').trim(), match=selectedTopic();
   if(status)status.textContent=lessonPlanStatus||(lessonPlanName?'Reading '+lessonPlanName:'Choose the Word lesson plan generated by Prompt 1.');
   if(resolved)resolved.textContent=match?'Topic '+id+': '+match.topic+(match.hours>0?'\nTeaching hours: '+match.hours:'\nNo teaching hours listed for this topic.'):id&&lessonPlanTopics.size?'Topic ID '+id+' not found in the selected lesson plan.':'';
-  const blocked=p.needsTopic&&(!match||(p.id===2&&match.hours<=0));
+  const blocked=p.needsTopic&&(!match||((p.id===2||p.id===6)&&match.hours<=0));
   if(el){
     el.value=blocked?'':p.text(builderValues());
     el.placeholder=blocked?(match?'No teaching hours found for this topic. Select a teaching topic.':'Select a lesson plan and enter an exact Topic ID.'):'';
     if(!blocked&&p.needsTopic)el.value+='\n\nUse the attached lesson plan as the authoritative source. Match the exact Topic ID and topic wording, learning outcome and prescribed references. If the plan is missing or inconsistent, ask for clarification rather than inventing a topic.';
-    if(!blocked&&p.id>=3)el.value+='\nDo not include version labels such as “Student Copy” or “Teacher Copy” in the document titles, headers or footers; distinguish the two files by filename only.';
+    if(!blocked&&p.id>=3&&p.id<=5)el.value+='\nDo not include version labels such as “Student Copy” or “Teacher Copy” in the document titles, headers or footers; distinguish the two files by filename only.';
   }
+  const bundle=document.getElementById('quadrantFiles'), download=document.getElementById('downloadQuadrantPrompt');
+  if(bundle){
+    bundle.hidden=p.id!==6||blocked;
+    if(!bundle.hidden){
+      const v=builderValues(),files=quadrantFiles(v);
+      bundle.innerHTML='<b>Requested output files (generated in the AI chat)</b><ul>'+files.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul><p style="margin:8px 0 0">ZIP: '+esc('All_Quadrants_'+quadrantStem(v)+'.zip')+'</p><p style="margin:8px 0 0">Copy the combined prompt, open your AI chat, attach the lesson plan and logo, then download the generated files there. PRANALI does not itself call an AI file-generation API.</p>';
+    }else bundle.textContent='';
+  }
+  if(download)download.hidden=p.id!==6;
   document.querySelectorAll('#promptActions button').forEach(btn=>{btn.disabled=blocked;});
+}
+function downloadBundlePrompt(){
+ const text=document.getElementById('readyPrompt').value;
+ if(selectedPrompt!==6||!text||!selectedTopic())return;
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+ a.download='All_Quadrants_'+quadrantStem(builderValues())+'_Prompt.txt';
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 async function copyReady(btn){
   if(!document.getElementById('readyPrompt').value)return;
@@ -442,6 +490,14 @@ async function openAI(which){
   if(!text){alert('Select a lesson plan and enter a valid Topic ID first.');return;}
   if(/\[(code|course|coordinator|sem|year|credits|topicId|topic|hours|classSize)\]/.test(text)){
     alert('Please fill in all your details first \u2014 some fields are empty, so placeholders would be sent instead.');
+    return;
+  }
+  if(selectedPrompt===6){
+    // A combined prompt is too long to reliably pass in a query URL.
+    const target={chatgpt:'https://chatgpt.com/',claude:'https://claude.ai/new',gemini:'https://gemini.google.com/app'}[which];
+    window.open(target,'_blank','noopener');
+    try{await navigator.clipboard.writeText(text);alert('Combined Q1–Q4 prompt copied. Paste it in the AI chat and attach the lesson plan and official logo. Download the created files there.');}
+    catch(e){alert('Clipboard access failed. Use Download combined prompt or select and copy the prompt text, then paste it in the AI chat.');}
     return;
   }
   try{await navigator.clipboard.writeText(text);}catch(e){}
